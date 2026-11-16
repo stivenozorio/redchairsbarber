@@ -11,7 +11,14 @@ import {
   FaUsers,
 } from "react-icons/fa";
 import { supabase } from "../../lib/supabase";
-import { formatCop, formatMonthLabel, shiftDateStr, todayBogotaRange } from "../../lib/format";
+import {
+  formatCop,
+  formatMonthLabel,
+  formatMonthShortLabel,
+  shiftDateStr,
+  todayBogotaRange,
+} from "../../lib/format";
+import RevenueTrendChart, { type RevenuePoint } from "../../components/admin/RevenueTrendChart";
 import {
   ALL_BOOKABLE_SERVICES,
   calculateRedemptionCost,
@@ -111,6 +118,8 @@ interface PointsValue {
 export default function AdminStatistics() {
   const [counts, setCounts] = useState<Counts | null>(null);
   const [monthlyNewClients, setMonthlyNewClients] = useState<MonthlyCount[]>([]);
+  const [monthlyRevenue, setMonthlyRevenue] = useState<(RevenuePoint & { redeemedValue: number })[]>([]);
+  const [selectedMonthKey, setSelectedMonthKey] = useState<string | null>(null);
   const [topPoints, setTopPoints] = useState<MemberPointsRow[]>([]);
   const [closeToRedeem, setCloseToRedeem] = useState<MemberPointsRow[]>([]);
   const [pointsValue, setPointsValue] = useState<PointsValue | null>(null);
@@ -242,6 +251,34 @@ export default function AdminStatistics() {
       month: sumPeriod(monthStartISO),
       total: sumPeriod(null),
     });
+
+    const revenueByMonth = new Map<string, RevenuePeriod>();
+    for (const b of completedBookings) {
+      if (!b.completed_at) continue;
+      const key = bogotaMonthKey(b.completed_at);
+      const current = revenueByMonth.get(key) ?? { cash: 0, redeemedValue: 0 };
+      revenueByMonth.set(
+        key,
+        b.redeemed_with_points
+          ? { ...current, redeemedValue: current.redeemedValue + b.total_price_cop }
+          : { ...current, cash: current.cash + b.total_price_cop }
+      );
+    }
+    setMonthlyRevenue(
+      monthKeys.map((key) => {
+        const [y, m] = key.split("-").map(Number);
+        const period = revenueByMonth.get(key) ?? { cash: 0, redeemedValue: 0 };
+        return {
+          key,
+          label: formatMonthLabel(y, m - 1),
+          shortLabel: formatMonthShortLabel(y, m - 1),
+          cash: period.cash,
+          redeemedValue: period.redeemedValue,
+        };
+      })
+    );
+    setSelectedMonthKey((current) => current ?? monthKeys[monthKeys.length - 1]);
+
     setLoading(false);
   }, []);
 
@@ -343,6 +380,47 @@ export default function AdminStatistics() {
               </div>
             </div>
           ))}
+        </div>
+
+        <div className="card-lux mt-6">
+          <p className="text-sm uppercase tracking-widest2 text-bone/60">
+            Ingresos en efectivo por mes <span className="text-bone/40">(últimos {MONTHS_BACK} meses)</span>
+          </p>
+          <p className="mt-2 text-xs text-bone/50">
+            Pasa el cursor o toca un punto, o un mes abajo, para ver el detalle de ese mes.
+          </p>
+          <div className="mt-6">
+            <RevenueTrendChart
+              data={monthlyRevenue}
+              selectedKey={selectedMonthKey ?? ""}
+              onSelect={setSelectedMonthKey}
+            />
+          </div>
+          {(() => {
+            const selected = monthlyRevenue.find((m) => m.key === selectedMonthKey);
+            if (!selected) return null;
+            return (
+              <div className="mt-8 flex flex-col gap-4 border-t border-gold/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm uppercase tracking-widest2 text-bone/60">{selected.label}</p>
+                <div className="flex flex-wrap gap-8">
+                  <div>
+                    <p className="flex items-center gap-2 font-display text-2xl text-gold">
+                      <FaMoneyBillWave size={16} /> {formatCop(selected.cash)}
+                    </p>
+                    <p className="mt-1 text-[10px] uppercase tracking-widest2 text-bone/50">Efectivo</p>
+                  </div>
+                  <div>
+                    <p className="flex items-center gap-2 font-display text-2xl text-gold/70">
+                      <FaExchangeAlt size={14} /> {formatCop(selected.redeemedValue)}
+                    </p>
+                    <p className="mt-1 text-[10px] uppercase tracking-widest2 text-bone/50">
+                      Pagado con puntos
+                    </p>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       </div>
 

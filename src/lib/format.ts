@@ -43,6 +43,15 @@ export function formatMonthLabel(year: number, month: number): string {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
+/** Mes abreviado, sin punto — ej. "Nov" — para ejes de gráficos donde
+ * no cabe el nombre completo. `month` es 0-indexado, como en Date. */
+export function formatMonthShortLabel(year: number, month: number): string {
+  const label = new Date(year, month, 1)
+    .toLocaleDateString("es-CO", { month: "short" })
+    .replace(/\.$/, "");
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
 const MONTHS_ES = [
   "enero",
   "febrero",
