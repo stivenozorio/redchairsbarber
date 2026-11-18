@@ -32,13 +32,24 @@ function csvField(value: string): string {
   return value;
 }
 
-function downloadClientsCsv(rows: { full_name: string | null; email: string | null; phone: string | null; created_at: string }[]) {
-  const header = ["Nombre", "Correo", "Teléfono", "Cliente desde"];
+function downloadClientsCsv(
+  rows: {
+    full_name: string | null;
+    email: string | null;
+    phone: string | null;
+    created_at: string;
+    points_balance: number | null;
+    tier_name: string | null;
+  }[]
+) {
+  const header = ["Nombre", "Correo", "Teléfono", "Puntos", "Nivel", "Cliente desde"];
   const lines = rows.map((r) =>
     [
       csvField(r.full_name ?? ""),
       csvField(r.email ?? ""),
       csvField(r.phone ?? ""),
+      csvField(String(r.points_balance ?? 0)),
+      csvField(r.tier_name ?? ""),
       csvField(formatShortDate(r.created_at)),
     ].join(",")
   );
@@ -279,7 +290,9 @@ export default function AdminClients() {
 
   /** Trae TODOS los clientes que coincidan con la búsqueda actual (sin
    * el tope de 200 que usa la lista en pantalla) y dispara la descarga
-   * del CSV — para mandarlo a WhatsApp Business, Mailchimp, etc. */
+   * del CSV — para mandarlo a WhatsApp Business, Mailchimp, el libro de
+   * control físico, etc. Incluye puntos/nivel con una segunda consulta
+   * a club_member_summary, igual que la lista en pantalla (ver `load`). */
   const handleExport = async () => {
     if (!supabase) return;
     setExporting(true);
@@ -287,7 +300,7 @@ export default function AdminClients() {
 
     let query = supabase
       .from("profiles")
-      .select("full_name, email, phone, created_at")
+      .select("id, full_name, email, phone, created_at")
       .order("full_name")
       .limit(EXPORT_LIMIT);
 
@@ -300,16 +313,41 @@ export default function AdminClients() {
     }
 
     const { data, error: exportFetchError } = await query;
-    setExporting(false);
     if (exportFetchError) {
+      setExporting(false);
       setExportError(exportFetchError.message);
       return;
     }
     if (!data || data.length === 0) {
+      setExporting(false);
       setExportError("No hay clientes que exportar con este filtro.");
       return;
     }
-    downloadClientsCsv(data);
+
+    const { data: summaryRows, error: summaryError } = await supabase
+      .from("club_member_summary")
+      .select("user_id, points_balance, tier_name")
+      .in(
+        "user_id",
+        data.map((r) => r.id)
+      );
+    setExporting(false);
+    if (summaryError) {
+      console.error("No se pudo cargar puntos/nivel para exportar:", summaryError.message);
+    }
+    const byId = new Map(
+      ((summaryRows as unknown as { user_id: string; points_balance: number; tier_name: string | null }[]) ?? []).map(
+        (s) => [s.user_id, s]
+      )
+    );
+
+    downloadClientsCsv(
+      data.map((r) => ({
+        ...r,
+        points_balance: byId.get(r.id)?.points_balance ?? 0,
+        tier_name: byId.get(r.id)?.tier_name ?? null,
+      }))
+    );
   };
 
   return (
