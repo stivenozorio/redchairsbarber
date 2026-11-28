@@ -53,6 +53,9 @@ jobs:
           # al valor real (ver el secret FTP_SERVER_DIR más abajo).
           server-dir: ${{ secrets.FTP_SERVER_DIR }}
           local-dir: ./dist/
-          # No borra archivos en el servidor que no vengan de este
-          # build — evita sorpresas si algún día se sube algo a mano.
-          dangerous-clean-slate: false
+          # ACTIVADO TEMPORALMENTE: un subdominio nuevo creado con la
+          # misma cuenta FTP dejó archivos ajenos mezclados en esta
+          # carpeta. Esta vez sí se borra todo lo que no venga de este
+          # build, para dejar la carpeta tal cual el sitio actual.
+          # Revertir a false después de este despliegue.
+          dangerous-clean-slate: true
