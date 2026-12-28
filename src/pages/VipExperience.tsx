@@ -37,6 +37,7 @@ export default function VipExperience() {
         eyebrow="Más que un corte, una experiencia completa"
         title="Experiencia VIP"
         subtitle="1:30 a 2 horas de pura experiencia para ti. Una inversión en ti mismo que se siente y se ve."
+        accent="gold"
       />
 
       <section className="bg-charcoal py-28">
@@ -90,7 +91,13 @@ export default function VipExperience() {
       </section>
 
       <section className="relative overflow-hidden border-t border-gold/10 bg-charcoal py-28">
-        <div className="absolute inset-0 bg-radial-fade opacity-70" />
+        <div
+          className="absolute inset-0 opacity-70"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at center, rgba(201,169,97,0.22) 0%, rgba(7,7,10,0) 70%)",
+          }}
+        />
         <div className="container-lux relative text-center">
           <Reveal>
             <h2 className="heading-lg">

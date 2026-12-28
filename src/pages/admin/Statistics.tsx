@@ -10,7 +10,9 @@ import {
   FaUserPlus,
   FaUsers,
 } from "react-icons/fa";
+import type { IconType } from "react-icons";
 import { supabase } from "../../lib/supabase";
+import { useCountUp } from "../../hooks/useCountUp";
 import {
   formatCop,
   formatMonthLabel,
@@ -104,6 +106,20 @@ interface PointsValue {
   /** Suma de los canjes ya hechos (reason = 'reward_redemption',
    * montos negativos) — plata que ya se le "devolvió" al cliente. */
   redeemedPoints: number;
+}
+
+/** Una tarjeta de resumen por su cuenta, para poder llamar useCountUp
+ * una vez por tarjeta (no se puede llamar un hook dentro de un
+ * .map() directamente en el componente de la página). */
+function StatTile({ label, value, icon: Icon }: { label: string; value: number; icon: IconType }) {
+  const animated = useCountUp(value);
+  return (
+    <div className="card-lux text-center">
+      <Icon className="mx-auto text-xl text-gold" />
+      <p className="mt-2 font-display text-4xl text-gold">{animated}</p>
+      <p className="mt-2 text-xs uppercase tracking-widest2 text-bone/60">{label}</p>
+    </div>
+  );
 }
 
 /** Estadísticas del club: registros y puntos. Deliberadamente separado
@@ -310,11 +326,7 @@ export default function AdminStatistics() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {tiles.map((tile) => (
-          <div key={tile.label} className="card-lux text-center">
-            <tile.icon className="mx-auto text-xl text-gold" />
-            <p className="mt-2 font-display text-4xl text-gold">{tile.value}</p>
-            <p className="mt-2 text-xs uppercase tracking-widest2 text-bone/60">{tile.label}</p>
-          </div>
+          <StatTile key={tile.label} label={tile.label} value={tile.value} icon={tile.icon} />
         ))}
       </div>
 
