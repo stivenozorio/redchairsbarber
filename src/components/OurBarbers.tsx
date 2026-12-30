@@ -22,6 +22,8 @@ function BarberPortrait({ name, photo }: { name: string; photo?: string }) {
     <img
       src={photo}
       alt={name}
+      loading="lazy"
+      decoding="async"
       onError={() => setBroken(true)}
       className="h-full w-full object-cover object-top grayscale transition-all duration-500 group-hover:scale-105 group-hover:grayscale-0"
     />

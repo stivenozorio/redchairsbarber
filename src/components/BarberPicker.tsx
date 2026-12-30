@@ -18,6 +18,8 @@ function PortraitImage({ barber, selected }: { barber: Barber; selected: boolean
     <img
       src={barber.photo}
       alt=""
+      loading="lazy"
+      decoding="async"
       onError={() => setBroken(true)}
       className={`h-full w-full object-cover object-top transition-all duration-300 ${
         selected ? "grayscale-0" : "grayscale"

@@ -31,6 +31,8 @@ export default function GalleryTile({
           <img
             src={item.photo}
             alt={item.label}
+            loading="lazy"
+            decoding="async"
             onError={() => setBroken(true)}
             className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
           />
